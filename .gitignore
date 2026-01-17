@@ -1,0 +1,40 @@
+# 依赖
+node_modules/
+package-lock.json
+
+# 日志
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件
+*.tmp
+*.temp
+temp/
+
+# 音频文件（录音临时文件）
+*.mp3
+*.wav
+*.m4a
+*.aac
+
+# 用户数据（可选择性忽略）
+# 如果不想提交本地数据，取消下面的注释
+# localStorage/
+# data/
+
+# 环境变量
+.env
+.env.local

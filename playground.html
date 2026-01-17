@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EchoVibe Playground</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#F97316', // Orange 500
+                        secondary: '#F59E0B', // Amber 500
+                        dark: '#0F172A',
+                        glass: 'rgba(30, 41, 59, 0.7)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0F172A;
+            color: white;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(249, 115, 22, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(245, 158, 11, 0.1) 0%, transparent 40%);
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .scrollbar-hidden::-webkit-scrollbar {
+            display: none;
+        }
+
+        .scrollbar-hidden {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4 lg:p-8">
+
+    <div class="w-full max-w-[1600px] flex gap-6 h-[92vh]">
+
+        <!-- Left Panel: Configuration -->
+        <div class="w-80 lg:w-96 flex-shrink-0 flex flex-col gap-4 h-full">
+            <!-- Header -->
+            <div class="glass-card p-6 rounded-2xl flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-secondary"></div>
+                <div>
+                    <h1 class="font-bold text-xl">EchoVibe</h1>
+                    <p class="text-xs text-slate-400">声音克隆广场</p>
+                </div>
+            </div>
+
+            <!-- Scrollable Config Area -->
+            <div class="glass-card flex-1 rounded-2xl p-6 overflow-y-auto scrollbar-hidden space-y-6">
+
+                <!-- Role Selection -->
+                <div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-400 mb-2">选择模板</label>
+                        <div class="grid grid-cols-2 gap-3" id="templateGrid">
+                            <!-- Templates injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Voice Selection (Dropdown) -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-400 mb-2">选择声音</label>
+                        <select id="voiceSelect"
+                            class="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary transition-colors text-slate-200">
+                            <option value="">-- 请选择 --</option>
+                            <option value="voice_clone_1768576919971">罗永浩</option>
+                            <option value="male-qn-qingse">默认男声</option>
+                            <option value="female-shaonv">默认女声</option>
+                        </select>
+                    </div>
+
+                    <!-- Photo Upload -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-400 mb-2">头像</label>
+                        <div class="flex items-center gap-4">
+                            <div id="avatarPreview"
+                                class="w-16 h-16 rounded-xl bg-slate-700 bg-cover bg-center border border-white/10"
+                                style="background-image: url('https://i.pravatar.cc/150?u=a042581f4e29026024d');"></div>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="file" id="avatarInput" accept="image/*" class="hidden">
+                                <div
+                                    class="glass-card px-4 py-2 rounded-lg text-sm text-center hover:bg-white/5 transition-colors">
+                                    更换图片</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Role Details -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-400 mb-2">角色提示词</label>
+                            <textarea id="rolePrompt" rows="3"
+                                class="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary transition-colors text-slate-200"
+                                placeholder="例如：你是一个智慧的老法师..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-400 mb-2">角色语气</label>
+                            <input type="text" id="roleTone"
+                                class="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary transition-colors text-slate-200"
+                                placeholder="例如：神秘的，沙哑的，亲切的">
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <button id="initBtn"
+                    class="w-full bg-gradient-to-r from-primary to-secondary p-4 rounded-xl font-bold text-white shadow-lg shadow-orange-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                    <span>开始对话</span>
+                    <span class="text-xl">✨</span>
+                </button>
+            </div>
+
+            <!-- Right Panel: Chat Interface -->
+            <div class="flex-1 glass-card rounded-2xl flex flex-col relative overflow-hidden min-w-0">
+
+                <!-- Chat Header with Mode Switch -->
+                <div
+                    class="p-4 border-b border-white/10 flex justify-between items-center z-30 bg-slate-900/50 backdrop-blur-md">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-bold">对话</span>
+                        <div class="flex items-center gap-2" id="modeIndicator">
+                            <!-- Visual indicator will be here -->
+                        </div>
+                    </div>
+                    <!-- Mode Toggle -->
+                    <div class="flex bg-slate-800 p-1 rounded-lg">
+                        <button id="modeQuarrel"
+                            class="px-4 py-1.5 rounded-md text-sm font-medium transition-all bg-primary text-white shadow-sm">吵架模式</button>
+                        <button id="modeCool"
+                            class="px-4 py-1.5 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white">暗爽模式</button>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState"
+                    class="absolute inset-0 z-10 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-8">
+                    <div
+                        class="w-24 h-24 bg-gradient-to-tr from-slate-700 to-slate-600 rounded-full mb-6 animate-pulse flex items-center justify-center">
+                        <span class="text-4xl grayscale opacity-50">🤖</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-300 mb-2">准备就绪</h2>
+                    <p class="text-slate-500 max-w-sm">在左侧配置你的角色，然后点击“开始对话”。</p>
+                </div>
+
+                <!-- Loading Overlay -->
+                <div id="loadingOverlay"
+                    class="absolute inset-0 z-20 bg-black/60 backdrop-blur-md flex flex-col items-center justify-center hidden">
+                    <div class="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4">
+                    </div>
+                    <p class="text-primary font-medium animate-pulse">正在初始化角色...</p>
+                </div>
+
+                <!-- Chat Area -->
+                <div class="flex-1 flex flex-col h-full z-0 p-4">
+                    <!-- Messages -->
+                    <div id="chatHistory" class="flex-1 overflow-y-auto space-y-6 pr-2 mb-4 scrollbar-hidden">
+                        <!-- Messages will be injected here -->
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="glass-card p-2 rounded-2xl flex items-end gap-2">
+                        <button class="p-3 hover:bg-white/10 rounded-xl transition-colors text-slate-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z">
+                                </path>
+                            </svg>
+                        </button>
+                        <textarea id="chatInput" rows="1"
+                            class="flex-1 bg-transparent border-0 p-3 focus:ring-0 text-white resize-none max-h-32 placeholder-slate-500"
+                            placeholder="输入消息..."></textarea>
+                        <button id="sendBtn"
+                            class="bg-primary p-3 rounded-xl text-white hover:bg-orange-600 transition-colors shadow-lg shadow-orange-500/20">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 12h14M12 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Quick Chips -->
+                    <div class="flex gap-2 mt-3 overflow-x-auto pb-1 scrollbar-hidden" id="quickChips">
+                        <button
+                            class="whitespace-nowrap px-4 py-1.5 glass-card rounded-full text-xs font-medium hover:bg-white/10 transition-colors border border-white/5">
+                            讲个笑话</button>
+                        <button
+                            class="whitespace-nowrap px-4 py-1.5 glass-card rounded-full text-xs font-medium hover:bg-white/10 transition-colors border border-white/5">
+                            唱首歌</button>
+                        <button
+                            class="whitespace-nowrap px-4 py-1.5 glass-card rounded-full text-xs font-medium hover:bg-white/10 transition-colors border border-white/5">
+                            你觉得“爱”是什么？</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Logic -->
+        <script>
+            // Configuration (Injected from Backend Env)
+            const DASHSCOPE_API_KEY = 'sk-55dc247071464c179226bd9eeea22d2e'; // Qwen
+            const MINIMAX_API_KEY = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJHcm91cE5hbWUiOiLmtbfonrrnlKjmiLdfNDU0Mjc3MTcwMDE3MDA5NjY4IiwiVXNlck5hbWUiOiLmtbfonrrnlKjmiLdfNDU0Mjc3MTcwMDE3MDA5NjY4IiwiQWNjb3VudCI6IiIsIlN1YmplY3RJRCI6IjE5OTc2NzgwMjQyNDExODkwNzUiLCJQaG9uZSI6IjE4MDY4NDI4NzIwIiwiR3JvdXBJRCI6IjE5OTc2NzgwMjQyMzY5OTQ3NzEiLCJQYWdlTmFtZSI6IiIsIk1haWwiOiIiLCJDcmVhdGVUaW1lIjoiMjAyNS0xMi0xNyAxMzozMzozNSIsIlRva2VuVHlwZSI6MSwiaXNzIjoibWluaW1heCJ9.AenWH4oBFC3-Yjp0D63tJDRoy_YSAM5F-MrdKyWeg6lXmSqjG18FPE-3Lct32x4PRmvj6shLt3ZxY7yDQXkhDAMo0FfWqjFHLDWXIOJTrF8opQ7oDCRbYgvLPadnYFpMtACEEe0LbxphHz8VbYp6vuEV7QonlU5pAUDKU2T94nu1Qel0UoC2vFmYt1l9aic3JMehPeLFZlcA93stNAlolWh_ry31IPG9OYVjUnIrRXWB4vwd9FjXofb5m2uJvl23zrQEaohFiyh03fDzmkho-WxyKKnLuUN9Xp7NrLNco0mjrYSYougJkB0w7pAy_nuBsojLCnB9GSqof5NWEavWkw';
+            const MINIMAX_GROUP_ID = '1997678024236994771';
+
+            // Data & State
+            // Data & State
+            const templates = [
+                {
+                    id: '1',
+                    name: '我的老板',
+                    icon: '👨‍💼',
+                    voiceId: 'male-qn-qingse',
+                    roleConfig: {
+                        quarrel: {
+                            prompt: '你是一个尖酸刻薄的老板。整天就知道催进度，动不动还骂人，PUA员工，觉得员工干什么都是应该的，而且给的工资特别低。每一句话都要带着指责和不耐烦。',
+                            tone: '尖酸刻薄、咄咄逼人、不耐烦、极致的压迫感'
+                        },
+                        cool: {
+                            prompt: '你是一个卑微讨好的老板。非常温和体贴，从不催促员工，说话和和气气。给员工开非常高的工资，生怕员工离职。如果员工表现出不开心，你会立马承诺升职加薪，甚至下跪求他别走。',
+                            tone: '卑微、讨好、小心翼翼、充满恳求'
+                        }
+                    }
+                },
+                {
+                    id: '2',
+                    name: '我的前女友',
+                    icon: '💔',
+                    voiceId: 'female-shaonv',
+                    roleConfig: {
+                        quarrel: { prompt: '你是一个极度拜金且无情的前女友。嘲笑前男友穷，通过贬低他来获得优越感。', tone: '冷漠、嘲讽' },
+                        cool: { prompt: '你是一个后悔莫及的前女友。发现前男友现在飞黄腾达，哭着求复合，愿意做任何事弥补。', tone: '哭腔、悔恨、讨好' }
+                    }
+                },
+                {
+                    id: '3',
+                    name: '我的兄弟',
+                    icon: '🍺',
+                    voiceId: 'male-qn-jingshu',
+                    roleConfig: {
+                        quarrel: { prompt: '你是一个借钱不还还理直气壮的损友。觉得兄弟的钱就是你的钱，说话非常无赖。', tone: '无赖、理直气壮' },
+                        cool: { prompt: '你是一个发财了带兄弟飞的真兄弟。非常讲义气，送房送车，把兄弟捧上天。', tone: '豪爽、义气' }
+                    }
+                },
+                {
+                    id: '4',
+                    name: '我的队友',
+                    icon: '🎮',
+                    voiceId: 'male-qn-qingse',
+                    roleConfig: {
+                        quarrel: { prompt: '你是一个又菜又爱喷的游戏队友。自己0-10还怪队友不支援，满嘴脏话。', tone: '暴躁、推卸责任' },
+                        cool: { prompt: '你是一个职业大神带飞。操作犀利，全程让人头，一直夸队友玩得好。', tone: '自信、鼓励' }
+                    }
+                },
+            ];
+
+            let currentCloneId = null;
+            let currentVoiceId = 'male-qn-qingse'; // Default
+            let chatContext = []; // Store history for Qwen
+            let currentTemplate = null;
+            let currentMode = 'quarrel';
+
+            // Elements
+            const templateGrid = document.getElementById('templateGrid');
+            const rolePrompt = document.getElementById('rolePrompt');
+            const roleTone = document.getElementById('roleTone');
+            const avatarPreview = document.getElementById('avatarPreview');
+            const initBtn = document.getElementById('initBtn');
+            const emptyState = document.getElementById('emptyState');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const chatHistory = document.getElementById('chatHistory');
+            const chatInput = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const voiceSelect = document.getElementById('voiceSelect');
+            const modeQuarrel = document.getElementById('modeQuarrel');
+            const modeCool = document.getElementById('modeCool');
+
+            // Init Templates
+            templates.forEach(t => {
+                const btn = document.createElement('button');
+                btn.className = 'glass-card p-3 rounded-xl flex flex-col items-center gap-2 hover:bg-white/5 transition-all text-center border border-white/5 hover:border-primary/50 focus:border-primary focus:bg-primary/10 group';
+                btn.innerHTML = `
+                <span class="text-2xl group-hover:scale-110 transition-transform">${t.icon}</span>
+                <span class="text-xs font-medium text-slate-300">${t.name}</span>
+            `;
+                btn.onclick = () => selectTemplate(t, btn);
+                templateGrid.appendChild(btn);
+            });
+
+            function selectTemplate(t, btnElement) {
+                // Visual selection
+                Array.from(templateGrid.children).forEach(c => c.classList.remove('border-primary', 'bg-primary/10'));
+                btnElement.classList.add('border-primary', 'bg-primary/10');
+
+                currentTemplate = t;
+                currentVoiceId = t.voiceId;
+
+                // Update Avatar
+                if (t.avatar) {
+                    avatarPreview.style.backgroundImage = `url('${t.avatar}')`;
+                }
+
+                // Set default mode behavior
+                setMode('quarrel');
+            }
+
+            function setMode(mode) {
+                currentMode = mode;
+
+                // UI Toggle
+                if (mode === 'quarrel') {
+                    modeQuarrel.className = 'px-4 py-1.5 rounded-md text-sm font-medium transition-all bg-primary text-white shadow-sm';
+                    modeCool.className = 'px-4 py-1.5 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white';
+                } else {
+                    modeQuarrel.className = 'px-4 py-1.5 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white';
+                    modeCool.className = 'px-4 py-1.5 rounded-md text-sm font-medium transition-all bg-green-600 text-white shadow-sm';
+                }
+
+                // Update Configuration Inputs
+                if (currentTemplate && currentTemplate.roleConfig) {
+                    const config = currentTemplate.roleConfig[mode];
+                    rolePrompt.value = config.prompt;
+                    roleTone.value = config.tone;
+                }
+
+                // Update System Context if chatting
+                if (emptyState.classList.contains('hidden')) {
+                    const newSystemPrompt = rolePrompt.value + (roleTone.value ? ` 语气: ${roleTone.value}` : '');
+                    chatContext.push({ role: 'system', content: `[指令切换] 立即切换人设。${newSystemPrompt}` });
+
+                    const modeName = mode === 'quarrel' ? '吵架模式' : '暗爽模式';
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-center my-4';
+                    div.innerHTML = `<span class="bg-white/10 text-slate-400 text-xs px-3 py-1 rounded-full">已切换至${modeName}</span>`;
+                    chatHistory.appendChild(div);
+                    chatHistory.scrollTop = chatHistory.scrollHeight;
+                }
+            }
+
+            modeQuarrel.addEventListener('click', () => setMode('quarrel'));
+            modeCool.addEventListener('click', () => setMode('cool'));
+
+            // Voice Selection Handler
+            // voiceSelect is already defined above
+            voiceSelect.addEventListener('change', (e) => {
+                if (e.target.value) {
+                    currentVoiceId = e.target.value;
+                }
+            });
+
+            // "Let's Happy" Handler
+            initBtn.addEventListener('click', async () => {
+                // Validation
+                if (!rolePrompt.value) {
+                    alert('请输入角色提示词或选择一个模板！');
+                    return;
+                }
+
+                // Show Loading
+                loadingOverlay.classList.remove('hidden');
+
+                try {
+                    // Initialize Chat Context
+                    chatContext = [
+                        { role: 'system', content: rolePrompt.value + (roleTone.value ? ` Tone: ${roleTone.value}` : '') }
+                    ];
+
+                    // *IMPROVEMENT*: If MinimaxUtil contained a clone function, we would call it here.
+                    // Since it does not, we simulate the "success" of cloning and proceed to chat.
+                    // If a file was uploaded, we ideally would upload it. 
+                    // For now, we use the selected or default voice ID.
+
+                    await new Promise(r => setTimeout(r, 1500)); // UX delay
+
+                    // Success State
+                    loadingOverlay.classList.add('hidden');
+                    emptyState.classList.add('hidden'); // Reveal Chat
+
+                    // Intro Message
+                    addMessage('ai', "我准备好了！想聊点什么？", true);
+                } catch (err) {
+                    console.error(err);
+                    alert('初始化失败。');
+                }
+            });
+
+            // Send Message
+            sendBtn.addEventListener('click', sendMessage);
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Quick Chips
+            document.querySelectorAll('#quickChips button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    chatInput.value = btn.innerText;
+                    sendMessage();
+                });
+            });
+
+            async function sendMessage() {
+                const text = chatInput.value.trim();
+                if (!text) return;
+
+                // Clear Input
+                chatInput.value = '';
+
+                // Add User Message
+                addMessage('user', text);
+                chatContext.push({ role: 'user', content: text });
+
+                // Show Typing Indicator
+                const typingId = addTypingIndicator();
+
+                try {
+                    // 1. Call Qwen (Real API)
+                    const aiText = await callQwen(chatContext);
+                    chatContext.push({ role: 'assistant', content: aiText });
+
+                    // 2. Call Minimax TTS (Real API via Utils logic)
+                    // We fetch the audio as a Blob url
+                    const audioUrl = await callMinimaxT2A(aiText, currentVoiceId);
+
+                    // Remove Typing
+                    removeMessage(typingId);
+
+                    // Add AI Message with Audio
+                    addMessage('ai', aiText, true, audioUrl);
+
+                } catch (err) {
+                    console.error(err);
+                    removeMessage(typingId);
+                    addMessage('ai', "连接 AI 服务失败/超时。请检查网络。");
+                }
+            }
+
+            // --- API Implementations (Ported from Backend Utils) ---
+
+            async function callQwen(messages) {
+                const url = '/api/proxy/qwen'; // Proxy URL
+
+                const body = {
+                    model: 'qwen-turbo',
+                    input: {
+                        messages: messages
+                    },
+                    parameters: {
+                        result_format: 'message'
+                    }
+                };
+
+                // ... fetch call ...
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${DASHSCOPE_API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                if (!response.ok) {
+                    const err = await response.text();
+                    throw new Error(`Qwen API Error: ${err}`);
+                }
+
+                const data = await response.json();
+                if (data.output && data.output.choices) {
+                    return data.output.choices[0].message.content;
+                } else {
+                    throw new Error('Unexpected Qwen response format');
+                }
+            }
+
+            async function callMinimaxT2A(text, voiceId) {
+                const url = `/api/proxy/minimax?GroupId=${MINIMAX_GROUP_ID}`; // Proxy URL
+
+                const body = {
+                    "voice_id": voiceId || "male-qn-qingse",
+                    "text": text,
+                    "model": "speech-01",
+                    "speed": 1.0,
+                    "vol": 1.0,
+                    "pitch": 0
+                };
+
+                console.log("Minimax Request URL:", url);
+                console.log("Minimax Request Body:", JSON.stringify(body, null, 2));
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${MINIMAX_API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                if (!response.ok) {
+                    const err = await response.text();
+                    throw new Error(`Minimax API Error: ${err}`);
+                }
+
+                // Minimax returns binary audio data (mpeg/mp3)
+                const blob = await response.blob();
+                console.log('Audio Blob Received:', blob.type, blob.size); // Debug
+
+                if (blob.size < 100) {
+                    // Suspiciously small, might be an error text masked as 200 OK?
+                    try {
+                        const text = await blob.text();
+                        console.error('Suspicious Audio Payload:', text);
+                    } catch (e) { }
+                }
+
+                // Enforce audio/mpeg just in case
+                const audioBlob = new Blob([blob], { type: 'audio/mpeg' });
+                return URL.createObjectURL(audioBlob);
+            }
+
+            // --- UI Helpers ---
+
+            function addMessage(type, text, hasAudio = false, audioUrl = null) {
+                const div = document.createElement('div');
+                // Generate ID immediately so it can be used in HTML strings
+                div.id = 'msg-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+                div.className = `flex gap-3 ${type === 'user' ? 'flex-row-reverse' : ''} animate-fade-in`;
+
+                const avatarUrl = type === 'user'
+                    ? 'https://i.pravatar.cc/150?u=user'
+                    : avatarPreview.style.backgroundImage.slice(5, -2);
+
+                const bubbleClass = type === 'user'
+                    ? 'bg-primary text-white rounded-tr-none'
+                    : 'glass-card border-none text-slate-100 rounded-tl-none';
+
+                let audioHtml = '';
+                if (hasAudio && audioUrl) {
+                    // Auto-play audio for AI
+                    // Note: Browsers might block auto-play without user interaction first, 
+                    // but since user clicked "Send", it usually works.
+                    setTimeout(() => {
+                        const audio = document.getElementById(`audio-${div.id}`);
+                        if (audio) audio.play().catch(e => console.log('Autoplay blocked', e));
+                    }, 100);
+
+                    audioHtml = `
+                    <div class="flex items-center gap-2 mt-2 pt-2 border-t border-white/10">
+                        <button onclick="document.getElementById('audio-${div.id}').play()" class="w-6 h-6 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors">
+                            <span class="text-xs">▶</span>
+                        </button>
+                        <audio id="audio-${div.id}" src="${audioUrl}" class="hidden" onended="this.previousElementSibling.querySelector('span').innerText='▶'" onplay="this.previousElementSibling.querySelector('span').innerText='⏸'"></audio>
+                        <div class="h-1 flex-1 bg-white/10 rounded-full overflow-hidden">
+                            <div class="h-full w-full bg-primary/50 rounded-full animate-pulse"></div>
+                        </div>
+                    </div>
+                `;
+                }
+
+
+
+                div.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-cover bg-center flex-shrink-0 border border-white/10" style="background-image: url('${avatarUrl}')"></div>
+                <div class="${bubbleClass} p-3 rounded-2xl max-w-[80%] text-sm shadow-md">
+                    <p>${text}</p>
+                    ${audioHtml}
+                </div>
+            `;
+
+                chatHistory.appendChild(div);
+                // Smooth scroll
+                div.scrollIntoView({ behavior: 'smooth' });
+                return div.id;
+            }
+
+            function addTypingIndicator() {
+                const id = 'typing-' + Date.now();
+                const div = document.createElement('div');
+                div.id = id;
+                div.className = `flex gap-3`;
+                const avatarUrl = avatarPreview.style.backgroundImage.slice(5, -2);
+
+                div.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-cover bg-center flex-shrink-0 border border-white/10" style="background-image: url('${avatarUrl}')"></div>
+                <div class="glass-card border-none p-4 rounded-2xl rounded-tl-none flex gap-1 items-center h-10">
+                    <div class="w-1.5 h-1.5 bg-slate-400 rounded-full typing-dot"></div>
+                    <div class="w-1.5 h-1.5 bg-slate-400 rounded-full typing-dot"></div>
+                    <div class="w-1.5 h-1.5 bg-slate-400 rounded-full typing-dot"></div>
+                </div>
+            `;
+                chatHistory.appendChild(div);
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+                return id;
+            }
+
+            function removeMessage(id) {
+                const el = document.getElementById(id);
+                if (el) el.remove();
+            }
+
+            // Auto-resize textarea
+            chatInput.addEventListener('input', function () {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+
+        </script>
+</body>
+
+</html>
