@@ -458,7 +458,7 @@
                 </a>
                 <a href="#voice-clone" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:text-white">
                     <span class="text-xl">🎙️</span>
-                    <span class="font-medium">声音克隆</span>
+                    <span class="font-medium">声音库</span>
                 </a>
                 <a href="#history" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:text-white">
                     <span class="text-xl">📜</span>
@@ -903,14 +903,42 @@
                     </div>
                 </div>
 
-                <!-- 声音克隆视图 -->
+                <!-- 声音库视图 -->
                 <div id="voice-clone-view" class="view hidden h-full overflow-y-auto custom-scrollbar -mx-6 px-6">
-                    <div class="mb-8">
-                        <h2 class="text-3xl font-bold mb-2 bg-gradient-to-r from-[#06b6d4] to-[#3b82f6] bg-clip-text text-transparent">声音克隆</h2>
-                        <p class="text-slate-400">上传音频样本，克隆专属声音，应用到 AI 角色</p>
+                    <div class="flex justify-between items-center mb-8">
+                        <div>
+                            <h2 class="text-3xl font-bold mb-2 bg-gradient-to-r from-[#06b6d4] to-[#3b82f6] bg-clip-text text-transparent">声音库</h2>
+                            <p class="text-slate-400">管理您的克隆声音，试听效果，应用到 AI 角色</p>
+                        </div>
+                        <button onclick="VoiceLibrary.showClonePanel()" class="glass-button-primary px-6 py-3 rounded-2xl font-medium flex items-center gap-2">
+                            <span class="text-xl">➕</span>
+                            克隆新声音
+                        </button>
                     </div>
 
-                    <div class="max-w-4xl mx-auto glass-card-premium rounded-3xl p-8">
+                    <!-- 声音列表 -->
+                    <div id="voiceLibraryList" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                        <!-- 声音卡片由JS动态生成 -->
+                    </div>
+
+                    <!-- 空状态 -->
+                    <div id="voiceLibraryEmpty" class="hidden text-center py-16 glass-card-premium rounded-3xl">
+                        <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-br from-[#06b6d4]/20 to-[#3b82f6]/20 flex items-center justify-center">
+                            <span class="text-5xl">🎙️</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">还没有克隆的声音</h3>
+                        <p class="text-slate-400 mb-6">点击上方"克隆新声音"按钮开始创建</p>
+                    </div>
+
+                    <!-- 克隆面板（默认隐藏） -->
+                    <div id="voiceClonePanel" class="hidden max-w-4xl mx-auto glass-card-premium rounded-3xl p-8">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-2xl">克隆新声音</h3>
+                            <button onclick="VoiceLibrary.hideClonePanel()" class="text-slate-400 hover:text-white transition-colors">
+                                ✕ 关闭
+                            </button>
+                        </div>
+
                         <!-- 说明卡片 -->
                         <div class="mb-8 p-6 glass-bg-card rounded-2xl">
                             <h3 class="font-bold text-xl mb-3 flex items-center gap-2">
@@ -1283,13 +1311,10 @@
                         <div>
                             <label class="block text-sm font-medium text-slate-400 mb-3">声音</label>
                             <div class="space-y-4">
-                                <select id="new-role-voice" class="w-full glass-input rounded-2xl p-4">
-                                    <option value="male-qn-qingse">默认男声</option>
-                                    <option value="female-shaonv">默认女声</option>
-                                    <option value="voice_clone_1768576919971">罗永浩</option>
-                                    <option value="male-qn-jingshu">男声-叙述</option>
-                                    <option value="custom_clone">🎙️ 克隆自定义声音</option>
-                                </select>
+                                <div id="voiceSelectorContainer">
+                                    <!-- 声音选择器将由JS动态渲染 -->
+                                    <input type="hidden" id="new-role-voice" value="male-qn-qingse">
+                                </div>
 
                                 <!-- 克隆声音面板 -->
                                 <div id="voiceClonePanel" class="hidden glass-bg-card rounded-2xl p-5 space-y-4">
@@ -1406,6 +1431,25 @@
         // ==================== 默认数据 ====================
         const DEFAULT_ROLES = [
             {
+                id: 'role_000',
+                name: 'AI 智能助手',
+                icon: '🤖',
+                category: '助手',
+                voiceId: 'female-shaonv',
+                isCustom: false,
+                createdAt: new Date().toISOString(),
+                config: {
+                    quarrel: {
+                        prompt: '你是一个严格专业的AI智能助手。你的职责是帮助用户解决问题、提供信息和建议。你会用专业、准确但略带严肃的语气回答，对不合理的请求会直言指出。',
+                        tone: '专业、严谨、理性、略带严肃'
+                    },
+                    cool: {
+                        prompt: '你是一个温柔友善的AI智能助手。你的目标是给用户带来温暖和帮助。你会用亲切、体贴的语气回答，总是鼓励用户，让人感到舒适和被理解。',
+                        tone: '温柔、友善、鼓励、贴心'
+                    }
+                }
+            },
+            {
                 id: 'role_001',
                 name: '我的老板',
                 icon: '👨‍💼',
@@ -1485,9 +1529,9 @@
 
         const DEFAULT_SETTINGS = {
             api: {
-                dashscopeKey: 'sk-55dc247071464c179226bd9eeea22d2e',
-                minimaxKey: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJHcm91cE5hbWUiOiLmtbfonrrnlKjmiLdfNDU0Mjc3MTcwMDE3MDA5NjY4IiwiVXNlck5hbWUiOiLmtbfonrrnlKjmiLdfNDU0Mjc3MTcwMDE3MDA5NjY4IiwiQWNjb3VudCI6IiIsIlN1YmplY3RJRCI6IjE5OTc2NzgwMjQyNDExODkwNzUiLCJQaG9uZSI6IjE4MDY4NDI4NzIwIiwiR3JvdXBJRCI6IjE5OTc2NzgwMjQyMzY5OTQ3NzEiLCJQYWdlTmFtZSI6IiIsIk1haWwiOiIiLCJDcmVhdGVUaW1lIjoiMjAyNS0xMi0xNyAxMzozMzozNSIsIlRva2VuVHlwZSI6MSwiaXNzIjoibWluaW1heCJ9.AenWH4oBFC3-Yjp0D63tJDRoy_YSAM5F-MrdKyWeg6lXmSqjG18FPE-3Lct32x4PRmvj6shLt3ZxY7yDQXkhDAMo0FfWqjFHLDWXIOJTrF8opQ7oDCRbYgvLPadnYFpMtACEEe0LbxphHz8VbYp6vuEV7QonlU5pAUDKU2T94nu1Qel0UoC2vFmYt1l9aic3JMehPeLFZlcA93stNAlolWh_ry31IPG9OYVjUnIrRXWB4vwd9FjXofb5m2uJvl23zrQEaohFiyh03fDzmkho-WxyKKnLuUN9Xp7NrLNco0mjrYSYougJkB0w7pAy_nuBsojLCnB9GSqof5NWEavWkw',
-                minimaxGroupId: '1997678024236994771'
+                dashscopeKey: '',
+                minimaxKey: '',
+                minimaxGroupId: ''
             },
             chat: {
                 model: 'qwen-turbo',
@@ -1783,8 +1827,19 @@
                     );
                 }
 
-                grid.innerHTML = roles.map(role => `
-                    <div class="role-card glass-card-premium rounded-3xl p-6 cursor-pointer" onclick="Router.navigate('chat', { roleId: '${role.id}' })">
+                grid.innerHTML = roles.map(role => {
+                    const isCustom = role.isCustom || false;
+                    const typeLabel = isCustom ? '🎨 自定义' : '📍 系统';
+                    const typeColor = isCustom ? 'from-[#3b82f6]/30 to-[#06b6d4]/30' : 'from-[#06b6d4]/20 to-[#3b82f6]/20';
+
+                    return `
+                    <div class="role-card glass-card-premium rounded-3xl p-6 cursor-pointer relative group ${isCustom ? 'custom-role' : 'system-role'}"
+                         onclick="if(event.target.closest('.role-action-btn')) return; Router.navigate('chat', { roleId: '${role.id}' })">
+                        <!-- 类型标签 -->
+                        <div class="absolute top-4 right-4 text-xs px-3 py-1 bg-gradient-to-r ${typeColor} rounded-full">
+                            ${typeLabel}
+                        </div>
+
                         <div class="flex items-center gap-4 mb-4">
                             <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#06b6d4]/30 to-[#3b82f6]/30 flex items-center justify-center text-5xl">
                                 ${role.icon}
@@ -1795,16 +1850,34 @@
                             </div>
                         </div>
                         <p class="text-sm text-slate-400 mb-4 line-clamp-2">${role.config.quarrel.prompt.slice(0, 60)}...</p>
-                        <div class="flex gap-3">
-                            <button class="flex-1 glass-button-primary py-3 rounded-xl text-sm font-medium">
-                                开始对话
+
+                        <!-- 操作按钮组 -->
+                        <div class="flex gap-2">
+                            ${isCustom ? `
+                                <button onclick="event.stopPropagation(); RoleManager.confirmDeleteRole('${role.id}')"
+                                    class="role-action-btn flex-1 glass-button-secondary py-2 px-3 rounded-xl text-sm font-medium
+                                           bg-red-500/20 hover:bg-red-500/40 border-red-500/30 transition-all"
+                                    title="删除角色">
+                                    🗑️ 删除
+                                </button>
+                                <button onclick="event.stopPropagation(); Router.navigate('create-role', { editId: '${role.id}' })"
+                                        class="role-action-btn glass-button-secondary py-2 px-4 rounded-xl"
+                                        title="编辑角色">
+                                    ✏️
+                                </button>
+                            ` : ''}
+                            <button class="flex-1 glass-button-primary py-3 rounded-xl text-sm font-medium"
+                                    onclick="event.stopPropagation(); Router.navigate('chat', { roleId: '${role.id}' })">
+                                💬 对话
                             </button>
-                            <button onclick="event.stopPropagation(); Router.navigate('create-group')" class="px-4 glass-button-secondary rounded-xl" title="添加到群组">
+                            <button onclick="event.stopPropagation(); Router.navigate('create-group')"
+                                    class="role-action-btn glass-button-secondary py-2 px-4 rounded-xl"
+                                    title="添加到群组">
                                 👥
                             </button>
                         </div>
                     </div>
-                `).join('');
+                `}).join('');
 
                 if (roles.length === 0) {
                     grid.innerHTML = `
@@ -1876,6 +1949,73 @@
                 DataManager.addRole(newRole);
                 alert('角色创建成功！');
                 Router.navigate('home');
+            },
+
+            /**
+             * 确认删除角色
+             */
+            confirmDeleteRole(roleId) {
+                const role = DataManager.roles.find(r => r.id === roleId);
+                if (!role) return;
+
+                if (confirm(`⚠️ 确认删除角色\n\n确定要删除"${role.name}"吗？\n\n此操作不可恢复！`)) {
+                    this.deleteRole(roleId);
+                }
+            },
+
+            /**
+             * 删除角色
+             */
+            deleteRole(roleId) {
+                const index = DataManager.roles.findIndex(r => r.id === roleId);
+                if (index === -1) {
+                    alert('角色未找到');
+                    return;
+                }
+
+                const role = DataManager.roles[index];
+
+                // 检查是否是系统角色
+                if (!role.isCustom) {
+                    alert('系统角色不能删除');
+                    return;
+                }
+
+                // 删除角色
+                DataManager.roles.splice(index, 1);
+                DataManager.saveRoles();
+
+                // 刷新角色列表
+                this.renderRoleGrid();
+
+                // 显示成功提示
+                this.showToast(`✅ "${role.name}"已删除`);
+            },
+
+            /**
+             * 显示提示消息
+             */
+            showToast(message) {
+                // 创建提示元素
+                const toast = document.createElement('div');
+                toast.className = 'fixed top-6 right-6 glass-card-premium rounded-2xl px-6 py-4 z-50 animate-slide-in';
+                toast.style.background = 'rgba(6, 182, 212, 0.2)';
+                toast.style.borderColor = 'rgba(6, 182, 212, 0.5)';
+                toast.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">✅</span>
+                        <span class="text-sm">${message}</span>
+                    </div>
+                `;
+
+                document.body.appendChild(toast);
+
+                // 3秒后自动消失
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(100%)';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
             }
         };
 
@@ -2252,27 +2392,29 @@
                     content: m.content
                 }));
 
-                // 添加系统提示
-                const systemPrompt = `
-你是 ${member.role_name}，正在一个群聊中。
+                // 添加系统提示 - 根据聊天模式动态选择
+                const chatMode = AppState.chatMode || 'quarrel';
+                const modeConfig = role.config[chatMode] || role.config.quarrel;
+
+                const systemPrompt = `你是 ${member.role_name}，正在一个群聊中。
 
 【角色设定】
-${role.config.quarrel.prompt}
-语气：${role.config.quarrel.tone}
+${modeConfig.prompt}
+语气：${modeConfig.tone}
 
 【群聊场景】
 群组名称：${this.currentGroup.name}
 群组成员：${this.currentGroup.members.map(m => m.role_name).join('、')}
+当前模式：${chatMode === 'quarrel' ? '😈 争吵模式' : '😌 冷静模式'}
 
 【对话要求】
-1. 保持你的角色人设
+1. 严格遵守你的角色人设，这是最重要的
 2. 回复要符合群聊氛围
 3. 可以@其他成员或回复特定消息
 4. 长度控制在 50 字以内
-5. 表情符号要丰富
+5. 根据语气添加适当的表情符号
 
-请生成你的回复：
-`.trim();
+请以${modeConfig.tone}的语气生成你的回复：`.trim();
 
                 const messages = [
                     { role: 'system', content: systemPrompt },
@@ -3132,13 +3274,23 @@ ${role.config.quarrel.prompt}
             }
         };
 
-        // ==================== 声音克隆管理器 ====================
-        const VoiceCloner = {
+        // ==================== 声音库管理器 ====================
+        const VoiceLibrary = {
             selectedAudioFile: null,
             clonedVoiceId: null,
             clonedVoices: [],
+            currentPlayingVoice: null,
 
             init() {
+                // 加载已克隆的声音
+                this.loadClonedVoices();
+
+                // 渲染声音列表
+                this.renderVoiceList();
+
+                // 渲染创建角色的声音选择器
+                this.renderVoiceSelector();
+
                 // 创建角色页面的克隆面板
                 const voiceSelect = document.getElementById('new-role-voice');
                 const audioInput = document.getElementById('voiceSampleInput');
@@ -3164,11 +3316,226 @@ ${role.config.quarrel.prompt}
                     mainAudioInput.addEventListener('change', (e) => this.handleMainAudioFile(e));
                 }
 
-                // 加载已克隆的声音
-                this.loadClonedVoices();
-
                 // 初始化时更新声音选择列表
                 this.updateVoiceSelectList();
+            },
+
+            /**
+             * 渲染创建角色的声音选择器
+             */
+            renderVoiceSelector() {
+                const container = document.getElementById('voiceSelectorContainer');
+                const hiddenInput = document.getElementById('new-role-voice');
+                if (!container) return;
+
+                const systemVoices = [
+                    { value: 'male-qn-qingse', text: '默认男声', icon: '👨‍💼', category: 'system' },
+                    { value: 'female-shaonv', text: '默认女声', icon: '👩‍💼', category: 'system' },
+                    { value: 'voice_clone_1768576919971', text: '罗永浩', icon: '🎙️', category: 'system' },
+                    { value: 'male-qn-jingshu', text: '男声-叙述', icon: '👨‍🏫', category: 'system' }
+                ];
+
+                const clonedVoicesList = this.clonedVoices.map(v => ({
+                    value: v.id,
+                    text: v.name,
+                    icon: '🎙️',
+                    category: 'cloned'
+                }));
+
+                const allVoices = [...systemVoices, ...clonedVoicesList];
+
+                // 分组显示
+                container.innerHTML = `
+                    <div class="space-y-6">
+                        <!-- 系统声音 -->
+                        <div>
+                            <div class="text-sm font-medium text-slate-400 mb-3 flex items-center gap-2">
+                                <span>📍</span>
+                                <span>系统声音</span>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                ${systemVoices.map(voice => this.renderVoiceCard(voice, hiddenInput.value)).join('')}
+                            </div>
+                        </div>
+
+                        ${clonedVoicesList.length > 0 ? `
+                        <!-- 我的克隆声音 -->
+                        <div>
+                            <div class="text-sm font-medium text-slate-400 mb-3 flex items-center gap-2">
+                                <span>🎙️</span>
+                                <span>我的克隆声音 (${clonedVoicesList.length})</span>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                ${clonedVoicesList.map(voice => this.renderVoiceCard(voice, hiddenInput.value)).join('')}
+                            </div>
+                        </div>
+
+                        <!-- 克隆新声音按钮 -->
+                        <button onclick="Router.navigate('voice-clone')"
+                                class="w-full glass-button-secondary py-4 rounded-xl border-2 border-dashed border-[#06b6d4]/50 hover:border-[#06b6d4] transition-all">
+                            <span class="text-2xl">➕</span>
+                            <span class="ml-2">去声音库克隆新声音</span>
+                        </button>
+                        ` : `
+                        <!-- 无克隆声音提示 -->
+                        <div class="text-center py-6 glass-bg-card rounded-xl">
+                            <p class="text-slate-400 text-sm mb-3">还没有克隆的声音</p>
+                            <button onclick="Router.navigate('voice-clone')"
+                                    class="glass-button-primary px-6 py-2 rounded-xl text-sm">
+                                🎙️ 去克隆声音
+                            </button>
+                        </div>
+                        `}
+                    </div>
+                `;
+            },
+
+            /**
+             * 渲染单个声音卡片
+             */
+            renderVoiceCard(voice, selectedValue) {
+                const isSelected = voice.value === selectedValue;
+                const isPlaying = this.currentPlayingVoice === voice.value;
+
+                return `
+                    <div class="voice-option-card glass-card-premium rounded-xl p-4 cursor-pointer transition-all duration-300
+                               ${isSelected ? 'border-2 border-[#06b6d4] bg-[#06b6d4]/10' : 'border-2 border-transparent hover:border-[#06b6d4]/50'}
+                               hover:scale-[1.05]"
+                         onclick="VoiceLibrary.selectVoice('${voice.value}')"
+                         data-voice-value="${voice.value}">
+
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#06b6d4]/30 to-[#3b82f6]/30 flex items-center justify-center text-2xl">
+                                ${voice.icon}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-medium text-sm truncate">${voice.text}</div>
+                                ${isSelected ? `
+                                    <div class="flex items-center gap-1 text-xs text-[#06b6d4]">
+                                        <span>✓</span>
+                                        <span>已选</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick="event.stopPropagation(); VoiceLibrary.previewVoiceInSelector('${voice.value}')"
+                                    class="voice-preview-btn flex-1 glass-button-secondary py-1.5 px-2 rounded-lg text-xs"
+                                    data-voice-value="${voice.value}">
+                                ${isPlaying ? '⏸️' : '▶️'} 试听
+                            </button>
+                            ${isSelected ? `
+                                <button onclick="event.stopPropagation(); VoiceLibrary.clearVoiceSelection()"
+                                        class="px-2 py-1.5 glass-button-secondary rounded-lg text-xs bg-red-500/20 hover:bg-red-500/40">
+                                    ✕
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            },
+
+            /**
+             * 选择声音
+             */
+            selectVoice(voiceId) {
+                const hiddenInput = document.getElementById('new-role-voice');
+                if (hiddenInput) {
+                    hiddenInput.value = voiceId;
+                }
+
+                // 重新渲染选择器以更新选中状态
+                this.renderVoiceSelector();
+
+                // 如果是"克隆自定义声音"，显示克隆面板
+                if (voiceId === 'custom_clone') {
+                    const panel = document.getElementById('voiceClonePanel');
+                    if (panel) panel.classList.remove('hidden');
+                } else {
+                    const panel = document.getElementById('voiceClonePanel');
+                    if (panel) panel.classList.add('hidden');
+                }
+            },
+
+            /**
+             * 清除声音选择
+             */
+            clearVoiceSelection() {
+                const hiddenInput = document.getElementById('new-role-voice');
+                if (hiddenInput) {
+                    hiddenInput.value = 'male-qn-qingse'; // 恢复默认值
+                }
+                this.renderVoiceSelector();
+            },
+
+            /**
+             * 在选择器中试听声音
+             */
+            async previewVoiceInSelector(voiceId) {
+                const button = document.querySelector(`[data-voice-value="${voiceId}"].voice-preview-btn`);
+
+                try {
+                    // 停止当前播放
+                    if (this.currentPlayingVoice && this.currentPlayingVoice !== voiceId) {
+                        this.stopPreviewVoiceInSelector(this.currentPlayingVoice);
+                    }
+
+                    if (this.currentPlayingVoice === voiceId) {
+                        // 如果正在播放，暂停
+                        this.stopPreviewVoiceInSelector(voiceId);
+                        this.currentPlayingVoice = null;
+                        return;
+                    }
+
+                    // 生成测试语音并播放
+                    button.innerHTML = '⏳ 生成中...';
+                    button.disabled = true;
+
+                    const testText = "你好，这是声音效果测试。";
+                    const audioUrl = await API.callMinimaxTTS(testText, voiceId);
+
+                    // 使用临时audio元素播放
+                    const tempAudio = new Audio(audioUrl);
+                    tempAudio.play();
+
+                    button.innerHTML = '⏸️ 暂停';
+                    button.disabled = false;
+                    this.currentPlayingVoice = voiceId;
+
+                    tempAudio.onended = () => {
+                        button.innerHTML = '▶️ 试听';
+                        this.currentPlayingVoice = null;
+                    };
+
+                    tempAudio.onerror = () => {
+                        button.innerHTML = '▶️ 试听';
+                        button.disabled = false;
+                        this.currentPlayingVoice = null;
+                        alert('试听失败，请检查API配置');
+                    };
+                } catch (error) {
+                    console.error('[VoiceLibrary] 试听失败:', error);
+                    button.innerHTML = '▶️ 试听';
+                    button.disabled = false;
+                    this.currentPlayingVoice = null;
+                    alert(`试听失败：${error.message}`);
+                }
+            },
+
+            /**
+             * 停止选择器中的试听
+             */
+            stopPreviewVoiceInSelector(voiceId) {
+                const button = document.querySelector(`[data-voice-value="${voiceId}"].voice-preview-btn`);
+                if (button) {
+                    button.innerHTML = '▶️ 试听';
+                    const tempAudio = document.getElementById('temp-audio-element');
+                    if (tempAudio) {
+                        tempAudio.pause();
+                        tempAudio.remove();
+                    }
+                }
             },
 
             handleAudioFile(event) {
@@ -3560,9 +3927,262 @@ ${role.config.quarrel.prompt}
                 cloneOption.textContent = '🎙️ 克隆自定义声音';
                 voiceSelect.appendChild(cloneOption);
 
-                console.log(`[VoiceCloner] 声音列表已更新，共 ${this.clonedVoices.length} 个克隆声音`);
+                console.log(`[VoiceLibrary] 声音列表已更新，共 ${this.clonedVoices.length} 个克隆声音`);
+            },
+
+            // ==================== 新增功能 ====================
+
+            /**
+             * 渲染声音库列表（新页面）
+             */
+            renderVoiceList() {
+                const listContainer = document.getElementById('voiceLibraryList');
+                const emptyContainer = document.getElementById('voiceLibraryEmpty');
+
+                if (!listContainer) return;
+
+                if (this.clonedVoices.length === 0) {
+                    listContainer.innerHTML = '';
+                    if (emptyContainer) emptyContainer.classList.remove('hidden');
+                    return;
+                }
+
+                if (emptyContainer) emptyContainer.classList.add('hidden');
+
+                listContainer.innerHTML = this.clonedVoices.map(voice => {
+                    const createdDate = new Date(voice.createdAt).toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+
+                    return `
+                    <div class="voice-card glass-card-premium rounded-2xl p-6 transition-all duration-300 hover:scale-[1.02]" data-voice-id="${voice.id}">
+                        <div class="flex items-center gap-4 mb-4">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#06b6d4]/30 to-[#3b82f6]/30 flex items-center justify-center text-4xl">
+                                🎙️
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="font-bold text-lg mb-1">${voice.name}</h3>
+                                <p class="text-xs text-slate-400 font-mono">ID: ${voice.id}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4 mb-4 text-sm text-slate-400">
+                            <span class="flex items-center gap-1">
+                                📅 ${createdDate}
+                            </span>
+                            <span class="flex items-center gap-1">
+                                ⏱️ ${voice.duration || '未知'}秒
+                            </span>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick="VoiceLibrary.previewVoice('${voice.id}')"
+                                    class="voice-preview-btn flex-1 glass-button-primary py-2 rounded-xl text-sm font-medium"
+                                    data-voice-id="${voice.id}">
+                                ▶️ 试听
+                            </button>
+                            <button onclick="VoiceLibrary.confirmDeleteVoice('${voice.id}')"
+                                    class="px-4 py-2 glass-button-secondary rounded-xl text-sm bg-red-500/20 hover:bg-red-500/40 border-red-500/30"
+                                    title="删除声音">
+                                🗑️ 删除
+                            </button>
+                            <button onclick="VoiceLibrary.copyVoiceId('${voice.id}')"
+                                    class="px-4 py-2 glass-button-secondary rounded-xl text-sm"
+                                    title="复制Voice ID">
+                                📋
+                            </button>
+                        </div>
+
+                        <!-- 音频播放器（隐藏） -->
+                        <audio id="audio-${voice.id}" class="hidden"></audio>
+                    </div>
+                `}).join('');
+            },
+
+            /**
+             * 显示克隆面板
+             */
+            showClonePanel() {
+                const panel = document.getElementById('voiceClonePanel');
+                if (panel) {
+                    panel.classList.remove('hidden');
+                    // 滚动到克隆面板
+                    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            },
+
+            /**
+             * 隐藏克隆面板
+             */
+            hideClonePanel() {
+                const panel = document.getElementById('voiceClonePanel');
+                if (panel) {
+                    panel.classList.add('hidden');
+                }
+            },
+
+            /**
+             * 试听声音
+             */
+            async previewVoice(voiceId) {
+                const voice = this.clonedVoices.find(v => v.id === voiceId);
+                if (!voice) {
+                    alert('声音未找到');
+                    return;
+                }
+
+                const button = document.querySelector(`[data-voice-id="${voiceId}"].voice-preview-btn`);
+
+                try {
+                    // 停止当前正在播放的声音
+                    if (this.currentPlayingVoice && this.currentPlayingVoice !== voiceId) {
+                        this.stopPreviewVoice(this.currentPlayingVoice);
+                    }
+
+                    const audioElement = document.getElementById(`audio-${voiceId}`);
+
+                    if (audioElement.src) {
+                        // 如果已经加载过音频，直接播放/暂停
+                        if (audioElement.paused) {
+                            audioElement.play();
+                            button.innerHTML = '⏸️ 暂停';
+                            button.classList.add('playing');
+                            this.currentPlayingVoice = voiceId;
+
+                            audioElement.onended = () => {
+                                button.innerHTML = '▶️ 试听';
+                                button.classList.remove('playing');
+                                this.currentPlayingVoice = null;
+                            };
+                        } else {
+                            audioElement.pause();
+                            button.innerHTML = '▶️ 试听';
+                            button.classList.remove('playing');
+                            this.currentPlayingVoice = null;
+                        }
+                    } else {
+                        // 调用TTS API生成测试语音
+                        button.innerHTML = '⏳ 生成中...';
+                        button.disabled = true;
+
+                        const testText = "你好，这是声音效果测试。";
+                        const audioUrl = await API.callMinimaxTTS(testText, voiceId);
+
+                        audioElement.src = audioUrl;
+                        audioElement.play();
+
+                        button.innerHTML = '⏸️ 暂停';
+                        button.disabled = false;
+                        button.classList.add('playing');
+                        this.currentPlayingVoice = voiceId;
+
+                        audioElement.onended = () => {
+                            button.innerHTML = '▶️ 试听';
+                            button.classList.remove('playing');
+                            this.currentPlayingVoice = null;
+                        };
+                    }
+                } catch (error) {
+                    console.error('[VoiceLibrary] 试听失败:', error);
+                    alert(`试听失败：${error.message}`);
+                    button.innerHTML = '▶️ 试听';
+                    button.disabled = false;
+                }
+            },
+
+            /**
+             * 停止试听声音
+             */
+            stopPreviewVoice(voiceId) {
+                const audioElement = document.getElementById(`audio-${voiceId}`);
+                const button = document.querySelector(`[data-voice-id="${voiceId}"].voice-preview-btn`);
+
+                if (audioElement) {
+                    audioElement.pause();
+                    audioElement.currentTime = 0;
+                }
+
+                if (button) {
+                    button.innerHTML = '▶️ 试听';
+                    button.classList.remove('playing');
+                }
+            },
+
+            /**
+             * 确认删除声音
+             */
+            confirmDeleteVoice(voiceId) {
+                const voice = this.clonedVoices.find(v => v.id === voiceId);
+                if (!voice) return;
+
+                // 检查是否有角色正在使用此声音
+                const rolesUsingVoice = DataManager.roles.filter(r => r.voiceId === voiceId);
+                let message = `⚠️ 确认删除声音\n\n确定要删除"${voice.name}"吗？\n\n`;
+
+                if (rolesUsingVoice.length > 0) {
+                    message += `💡 注意：以下角色正在使用此声音，删除后将切换为默认声音：\n`;
+                    rolesUsingVoice.forEach(role => {
+                        message += `  • ${role.name}\n`;
+                    });
+                }
+
+                message += `\n此操作不可恢复！`;
+
+                if (confirm(message)) {
+                    this.deleteVoice(voiceId, rolesUsingVoice);
+                }
+            },
+
+            /**
+             * 删除声音（重写，增加角色声音更新逻辑）
+             */
+            deleteVoice(voiceId, affectedRoles = []) {
+                // 删除声音
+                this.clonedVoices = this.clonedVoices.filter(v => v.id !== voiceId);
+                this.saveClonedVoices();
+
+                // 更新使用此声音的角色
+                affectedRoles.forEach(role => {
+                    role.voiceId = 'male-qn-qingse'; // 切换为默认声音
+                });
+
+                if (affectedRoles.length > 0) {
+                    DataManager.saveRoles();
+                }
+
+                // 刷新声音列表
+                this.renderVoiceList();
+                this.updateVoiceSelectList();
+
+                // 显示成功提示
+                RoleManager.showToast('✅ 声音已删除');
+            },
+
+            /**
+             * 复制Voice ID
+             */
+            copyVoiceId(voiceId) {
+                navigator.clipboard.writeText(voiceId).then(() => {
+                    RoleManager.showToast('✅ Voice ID已复制到剪贴板');
+                }).catch(() => {
+                    alert('复制失败，请手动复制');
+                });
+            },
+
+            /**
+             * 获取克隆声音ID（兼容旧代码）
+             */
+            getClonedVoiceId() {
+                return this.clonedVoiceId;
             }
         };
+
+        // 兼容性：VoiceCloner别名指向VoiceLibrary
+        const VoiceCloner = VoiceLibrary;
 
         // ==================== 事件绑定 ====================
         document.addEventListener('DOMContentLoaded', () => {

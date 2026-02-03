@@ -1,11 +1,27 @@
 
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const multer = require('multer');
 
 const app = express();
-const PORT = 7860;
+const PORT = process.env.PORT || 7860;
+
+// API配置
+const API_CONFIG = {
+    dashscope: {
+        url: process.env.DASHSCOPE_API_URL || 'https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation',
+        key: process.env.DASHSCOPE_API_KEY
+    },
+    minimax: {
+        ttsUrl: process.env.MINIMAX_TTS_API_URL || 'https://api.minimax.chat/v1/text_to_speech',
+        uploadUrl: process.env.MINIMAX_UPLOAD_API_URL || 'https://api.minimaxi.com/v1/files/upload',
+        voiceCloneUrl: process.env.MINIMAX_VOICE_CLONE_API_URL || 'https://api.minimaxi.com/v1/voice_clone',
+        key: process.env.MINIMAX_API_KEY,
+        groupId: process.env.MINIMAX_GROUP_ID
+    }
+};
 
 // Configure multer for file uploads
 const upload = multer({
@@ -28,7 +44,7 @@ app.post('/api/proxy/qwen', async (req, res) => {
         const axios = (await import('axios')).default;
 
         const response = await axios.post(
-            'https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation',
+            API_CONFIG.dashscope.url,
             req.body,
             {
                 headers: {
@@ -52,7 +68,7 @@ app.post('/api/proxy/minimax', async (req, res) => {
         const isUrlMode = req.body.output_format === 'url';
 
         const response = await axios.post(
-            `https://api.minimax.chat/v1/text_to_speech?GroupId=${req.query.GroupId}`,
+            `${API_CONFIG.minimax.ttsUrl}?GroupId=${req.query.GroupId}`,
             req.body,
             {
                 headers: {
@@ -100,7 +116,7 @@ app.post('/api/proxy/minimax/upload', upload.single('file'), async (req, res) =>
         formData.append('purpose', 'voice_clone');
 
         const response = await axios.post(
-            `https://api.minimaxi.com/v1/files/upload?GroupId=${req.query.GroupId}`,
+            `${API_CONFIG.minimax.uploadUrl}?GroupId=${req.query.GroupId}`,
             formData,
             {
                 headers: {
@@ -143,7 +159,7 @@ app.post('/api/proxy/minimax/voice_clone', async (req, res) => {
         console.log('Custom voice_id:', voice_id);
 
         const response = await axios.post(
-            `https://api.minimaxi.com/v1/voice_clone?GroupId=${req.query.GroupId}`,
+            `${API_CONFIG.minimax.voiceCloneUrl}?GroupId=${req.query.GroupId}`,
             {
                 file_id: file_id,
                 voice_id: voice_id,
